@@ -1,12 +1,12 @@
 function symbols = symbolMapping(bits, M, modScheme)
     %SYMBOLMAPPING Maps the array of bits into complex value symbols.
     %
-    % Inputs:
+    % Input:
     %   bits         Bits array.
     %   M            Modulation order.
-    %   modScheme    "PSK" or "QAM".
+    %   modScheme    "psk" or "qam".
     %
-    % Outputs:
+    % Output:
     %   symbols      Complex value symbols.
 
     if strcmp(modScheme, "psk")

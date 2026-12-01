@@ -11,8 +11,7 @@ function yFrame = frameSynchronization(yFiltered, xHeader, nFrameSamples)
     % Output:
     %   yFrame           [samples] Received frame.
 
-    %y = abs(xcorr(yFiltered, xHeader)); % Compute the absolute value of the cross-correlation.
-    y = xcorr(yFiltered, xHeader); % Compute the cross-correlation.
+    y = xcorr(yFiltered, xHeader); % Compute the absolute value of the cross-correlation.
 
     [~, ind] = max(y); % Argmax of it.
 
