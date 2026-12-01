@@ -15,7 +15,7 @@
 \usepackage{booktabs}
 \usepackage[capitalise]{cleveref}
 \usepackage{tikz}
-\usetikzlibrary{arrows.meta, patterns}
+\usetikzlibrary{arrows.meta, patterns, decorations.pathreplacing}
 
 \usepackage[margin=1in]{geometry}
 \emergencystretch=4em % Lets long \texttt names wrap instead of overflowing the margin
@@ -69,7 +69,7 @@
     \item The structure is the same as \texttt{transmitterSC.m}: header, pilot and data, then frame integration and the SG file. The differences are in the parameters and in how pilot and data are shaped. We now set the total bandwidth $B$ and the oversampling factor $\text{osf} = F_s/B$ instead of $R_s$ and \texttt{sps}, plus \texttt{nFFT} and \texttt{nCP}. The pilot and data are counted in OFDM symbols, \texttt{round(60/(nFFT-1))} and \texttt{round(420/(nFFT-1))}, so about 60 and 420 QAM symbols. They go through \texttt{ofdmModulation()} instead of \texttt{pulseShaping()}. Only the header is still a single-carrier BPSK signal with the RRC pulse, so the receiver can synchronize as before.
     \item
     \begin{enumerate}[label=(\alph*)]
-        \item Oversampling means using more samples per second than the signal needs, here $\text{osf} = F_s/B = 75/25 = 3$. In OFDM we do it by zero padding: the IFFT has $N_\text{FFT}\cdot\text{osf} = 96$ points over $F_s$, with the 32 subcarriers in the middle and zeros around them (Step 7). The spacing stays $\Delta f = F_s/(N_\text{FFT}\,\text{osf}) = B/N_\text{FFT}$, so the bandwidth is still $B = 25$ MHz; only the sampling rate grows, and the spectral images move out to multiples of 75 MHz. We need it because the SG plays the samples at 75 MSa/s: without the nulls the 32 subcarriers would fill all 75 MHz, and with them the band sits well inside, so the SG's filter can remove the images.
+        \item Oversampling means using more samples per second than the signal needs, here $\text{osf} = F_s/B = 75/25 = 3$. In OFDM we do it by zero padding: the IFFT has $N_\text{FFT}\cdot\text{osf} = 96$ points over $F_s$, with the 32 subcarriers in the middle and zeros around them (Step 7, \cref{fig:osf-grid}). The spacing stays $\Delta f = F_s/(N_\text{FFT}\,\text{osf}) = B/N_\text{FFT}$, so the bandwidth is still $B = 25$ MHz; only the sampling rate grows, and the spectral images move out to multiples of 75 MHz. We need it because the SG plays the samples at 75 MSa/s: without the nulls the 32 subcarriers would fill all 75 MHz, and with them the band sits well inside, so the SG's filter can remove the images.
     \end{enumerate}
     \item Line 38 takes the first \texttt{nDataOFDMsymbols * (nFFT - 1) * log2(M)} bits: each OFDM symbol carries one QAM symbol on each of its \texttt{nFFT - 1} data subcarriers, and each QAM symbol carries $\log_2 M$ bits.
     \begin{enumerate}[label=(\alph*)]
@@ -84,13 +84,42 @@
     \item Line 35: \texttt{(:)} reads the matrix column by column, so the OFDM symbols come out one after the other.
 \end{enumerate}
 
-\begin{lstlisting}[caption={Our lines in \texttt{ofdmModulation.m} (Part A Steps 5--10).}, label={lst:ofdmmod}]
-ofdmGridFreq = reshape(symbols, nFFT - 1, nOFDMsymbols);                                         % line 18
-ofdmGridFreqDCNull = [ofdmGridFreq(1 : nFFT/2, :); zeros(1, nOFDMsymbols); ofdmGridFreq(nFFT/2 + 1 : end, :)]; % line 21
-ofdmGridFreqOversampled(nFFTosf/2 + 1 + (-nFFT/2 : nFFT/2 - 1), :) = ofdmGridFreqDCNull;          % line 25
-ofdmGridTime = ifft(X, [], 1);                                                                   % line 29
-ofdmGridTimeCP = [ofdmGridTime(end - nCPosf + 1 : end, :); ofdmGridTime];                         % line 32
-sOFDM = ofdmGridTimeCP(:);                                                                       % line 35
+\begin{figure}[H]
+    \centering
+    \begin{tikzpicture}[x=1.35mm, y=1mm, >=Stealth]
+        % (a) no oversampling: 32 bins over Fs = B
+        \node[anchor=west] at (0, 17) {(a) $\text{osf} = 1$: $N_\text{FFT} = 32$ points over $F_s = B$};
+        \draw[->] (-2, 0) -- (100, 0) node[right] {$f$};
+        \foreach \k in {1, ..., 31} \fill (3*\k, 6) circle (0.5);
+        \draw (0, 6) circle (0.5);
+        \foreach \x/\t in {0/0, 48/{$F_s/2$}, 96/{$F_s = B$}} {\draw (\x, -1) -- (\x, 1); \node[below] at (\x, -1) {\t};}
+        \draw[<->] (3, 9) -- (6, 9) node[midway, above] {$\Delta f$};
+        % (b) osf = 3: 96 bins over Fs = 75 MHz, data at both ends, nulls in the middle
+        \begin{scope}[yshift=-32mm]
+            \node[anchor=west] at (0, 17) {(b) $\text{osf} = 3$: $N_\text{FFT}\cdot\text{osf} = 96$ points over $F_s = 75$ MHz};
+            \draw[->] (-2, 0) -- (100, 0) node[right] {$f$};
+            \draw (0, 6) circle (0.5);
+            \foreach \k in {1, ..., 15} \fill (\k, 6) circle (0.5);
+            \foreach \k in {80, ..., 95} \fill (\k, 6) circle (0.5);
+            \foreach \k in {16, ..., 79} \fill[gray] (\k, 0) circle (0.3);
+            \foreach \x/\t in {0/0, 96/{$F_s = 75$ MHz}} {\draw (\x, -1) -- (\x, 1); \node[below] at (\x, -1) {\t};}
+            \draw[decorate, decoration={brace, amplitude=3pt}] (0, 8.5) -- (15, 8.5) node[midway, above=2pt] {16 (DC null + 15)};
+            \draw[decorate, decoration={brace, amplitude=3pt}] (80, 8.5) -- (95, 8.5) node[midway, above=2pt] {16};
+            \draw[decorate, decoration={brace, mirror, amplitude=3pt}] (16, -5.5) -- (79, -5.5) node[midway, below=2pt] {$(\text{osf}-1)N_\text{FFT} = 64$ null subcarriers};
+            \node at (48, 6) {$\Delta f = \dfrac{F_s}{N_\text{FFT}\,\text{osf}} = \dfrac{B}{N_\text{FFT}}$};
+        \end{scope}
+    \end{tikzpicture}
+    \caption{IFFT input of one OFDM symbol in FFT order (after \texttt{ifftshift}): data subcarriers (black), DC null (open) and guard nulls (gray). Oversampling adds nulls and raises $F_s$, but $\Delta f$ and the occupied band $N_\text{FFT}\Delta f = B$ stay the same.}
+    \label{fig:osf-grid}
+\end{figure}
+
+\begin{lstlisting}[caption={Our lines in \texttt{ofdmModulation.m}: lines 18, 21, 25, 29, 32 and 35 (Part A Steps 5--10).}, label={lst:ofdmmod}]
+ofdmGridFreq = reshape(symbols, nFFT - 1, nOFDMsymbols);
+ofdmGridFreqDCNull = [ofdmGridFreq(1 : nFFT/2, :); zeros(1, nOFDMsymbols); ofdmGridFreq(nFFT/2 + 1 : end, :)];
+ofdmGridFreqOversampled(nFFTosf/2 + 1 + (-nFFT/2 : nFFT/2 - 1), :) = ofdmGridFreqDCNull;
+ofdmGridTime = ifft(X, [], 1);
+ofdmGridTimeCP = [ofdmGridTime(end - nCPosf + 1 : end, :); ofdmGridTime];
+sOFDM = ofdmGridTimeCP(:);
 \end{lstlisting}
 
 %=====================================================================
@@ -120,15 +149,15 @@ sOFDM = ofdmGridTimeCP(:);                                                      
     \item \textit{Optional.} We did not change the code. Using the DC subcarrier would add one data subcarrier, so $R = N_\text{FFT}\log_2 M \cdot B/(N_\text{FFT}+N_\text{CP})$, 88.9 instead of 86.1 Mb/s for $N_\text{FFT} = 32$. We expect a higher BER on that subcarrier, because of the LO leakage and DC offset of Part A Step 3(a).
 \end{enumerate}
 
-\begin{lstlisting}[caption={Our lines in \texttt{ofdmDemodulation.m}, \texttt{ofdmEqualization.m} and \texttt{receiverOFDM.m} (Part B Steps 3--13).}, label={lst:ofdmdemod}]
-nPilotSamples  = nPilotOFDMsymbols * (nFFT + nCP) * osf;                             % receiverOFDM.m, line 55
-nDataSamples   = nDataOFDMsymbols * (nFFT + nCP) * osf;                              % receiverOFDM.m, line 56
-ofdmGridTimeCP = reshape(rOFDM, nFFTosf + nCPosf, nOFDMsymbols);                     % line 18
-ofdmGridTime = ofdmGridTimeCP(nCPosf + 1 : end, :);                                  % line 21
-x = fft(ofdmGridTime, [], 1);                                                        % line 24
-ofdmGridFreqDCNull = ofdmGridFreqOversampled(nFFTosf/2 + 1 + (-nFFT/2 : nFFT/2 - 1), :); % line 28
-symbols = ofdmGridFreqDCNull([1 : nFFT/2, nFFT/2 + 2 : nFFT], :);                    % line 31
-rDataEqualized = rData ./ H;                                                         % ofdmEqualization.m, line 16
+\begin{lstlisting}[caption={Our lines in \texttt{receiverOFDM.m} (lines 55--56), \texttt{ofdmDemodulation.m} (lines 18, 21, 24, 28, 31) and \texttt{ofdmEqualization.m} (line 16), Part B Steps 3--13.}, label={lst:ofdmdemod}]
+nPilotSamples  = nPilotOFDMsymbols * (nFFT + nCP) * osf;
+nDataSamples   = nDataOFDMsymbols * (nFFT + nCP) * osf;
+ofdmGridTimeCP = reshape(rOFDM, nFFTosf + nCPosf, nOFDMsymbols);
+ofdmGridTime = ofdmGridTimeCP(nCPosf + 1 : end, :);
+x = fft(ofdmGridTime, [], 1);
+ofdmGridFreqDCNull = ofdmGridFreqOversampled(nFFTosf/2 + 1 + (-nFFT/2 : nFFT/2 - 1), :);
+symbols = ofdmGridFreqDCNull([1 : nFFT/2, nFFT/2 + 2 : nFFT], :);
+rDataEqualized = rData ./ H;
 \end{lstlisting}
 
 \subsection*{Measurement setup}
