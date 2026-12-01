@@ -78,7 +78,7 @@
     \item Done (\texttt{ofdmModulation.m}, \cref{lst:ofdmmod}).
     \item Line 18: \texttt{reshape(symbols, nFFT - 1, nOFDMsymbols)} puts one OFDM symbol in each column~\cite{reshape}.
     \item Line 21: we split the column in two halves of $N_\text{FFT}/2$ and $N_\text{FFT}/2 - 1$ rows and put a row of zeros between them, so the empty subcarrier is at DC after \texttt{ifftshift}.
-    \item Line 25: we place the $N_\text{FFT}$ rows in the middle of the \texttt{nFFTosf}-row matrix of zeros, leaving $(\text{osf}-1)N_\text{FFT}/2 = 32$ null subcarriers on each side.
+    \item Line 25: we place the $N_\text{FFT}$ rows in the middle of the \texttt{nFFTosf}-row matrix of zeros, leaving $(\text{osf}-1)N_\text{FFT}/2 = 32$ null subcarriers on each side (\cref{fig:osf-grid}).
     \item Line 29: \texttt{ifft(X, [], 1)}, along the columns~\cite{ifft}.
     \item Line 32: we copy the last \texttt{nCPosf} rows of each column on top of it, so each OFDM symbol has $(N_\text{FFT}+N_\text{CP})\,\text{osf}$ rows.
     \item Line 35: \texttt{(:)} reads the matrix column by column, so the OFDM symbols come out one after the other.
