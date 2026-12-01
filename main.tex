@@ -22,6 +22,8 @@
 
 % Items still missing before submission are highlighted in red
 \newcommand{\missing}[1]{\textcolor{red}{[MISSING: #1]}}
+% Numbers to take from today's measurements (finish checklist: ../20261201_module7_finish_checklist_v1.md)
+\newcommand{\meas}[1]{\textcolor{red}{[MEAS: #1]}}
 
 % Includes the figure if the file exists; otherwise draws a red placeholder box with the expected path
 \newcommand{\fig}[2]{%
@@ -61,58 +63,80 @@
 
 \maketitle
 
-% Skeleton v2 (30 Nov): one \item per handout point. Line numbers are the handout's (original scripts);
-% in our working copy each edit sits between %An%%%%% / %Bn%%%%% markers. Captures: Scripts_Module7/captures/,
-% run numbers = bench sheet v2 (module7/20261130_module7_bench_sheet_v2.md).
-
 %=====================================================================
 \section*{Part A: Transmitter}
 \begin{enumerate}[label=\textbf{Step \arabic*.}, leftmargin=*]
-    \item \missing{Differences with \texttt{transmitterSC.m}: B instead of Rs, osf, nFFT, nCP, OFDM symbols, \texttt{ofdmModulation()} instead of \texttt{pulseShaping()} for pilot and data.}
-    \item \missing{(a) Oversampling, effect on the bandwidth, why we need it (SG at 75 MSa/s, B = 25 MHz, osf = 3).}
-    \item \missing{Line 38. (a) Why no data on DC.}
-    \item Done (\texttt{ofdmModulation.m}).
-    \item \missing{Line 18, \texttt{reshape()}~\cite{reshape}.}
-    \item \missing{Line 21, DC null row.}
-    \item \missing{Line 25, $(\text{osf}-1)\,N_\text{FFT}/2 = 32$ guard nulls per side.}
-    \item \missing{Line 29, \texttt{ifft()}~\cite{ifft}.}
-    \item \missing{Line 32, CP: last \texttt{nCPosf} rows on top.}
-    \item \missing{Line 35, P/S with \texttt{(:)}.}
+    \item The structure is the same as \texttt{transmitterSC.m}: header, pilot and data, then frame integration and the SG file. The differences are in the parameters and in how pilot and data are shaped. We now set the total bandwidth $B$ and the oversampling factor $\text{osf} = F_s/B$ instead of $R_s$ and \texttt{sps}, plus \texttt{nFFT} and \texttt{nCP}. The pilot and data are counted in OFDM symbols, \texttt{round(60/(nFFT-1))} and \texttt{round(420/(nFFT-1))}, so about 60 and 420 QAM symbols. They go through \texttt{ofdmModulation()} instead of \texttt{pulseShaping()}. Only the header is still a single-carrier BPSK signal with the RRC pulse, so the receiver can synchronize as before.
+    \item
+    \begin{enumerate}[label=(\alph*)]
+        \item Oversampling means taking more samples per second than the minimum for the signal, here $\text{osf} = 75/25 = 3$ samples per baseband sample. It does not change the bandwidth of the signal, which stays $B = 25$ MHz; it only increases the sampling rate, so the spectral images of the discrete signal move to multiples of $F_s = 75$ MHz. We need it because the SG plays the samples at 75 MSa/s, and with the images 75 MHz away from the band its reconstruction filter can remove them. The header pulse shaping also uses \texttt{osf} as samples per symbol.
+    \end{enumerate}
+    \item Line 38 takes the first \texttt{nDataOFDMsymbols * (nFFT - 1) * log2(M)} bits: each OFDM symbol carries one QAM symbol on each of its \texttt{nFFT - 1} data subcarriers, and each QAM symbol carries $\log_2 M$ bits.
+    \begin{enumerate}[label=(\alph*)]
+        \item At DC the hardware adds its own errors: the LO leakage of the IQ modulator and the DC offset of the receiver both fall on the zero-frequency subcarrier, so a symbol there would be distorted even with a perfect channel. Leaving it empty costs only one of the \texttt{nFFT} subcarriers.
+    \end{enumerate}
+    \item Done (\texttt{ofdmModulation.m}, \cref{lst:ofdmmod}).
+    \item Line 18: \texttt{reshape(symbols, nFFT - 1, nOFDMsymbols)} puts one OFDM symbol in each column~\cite{reshape}.
+    \item Line 21: we split the column in two halves of $N_\text{FFT}/2$ and $N_\text{FFT}/2 - 1$ rows and put a row of zeros between them, so the empty subcarrier is at DC after \texttt{ifftshift}.
+    \item Line 25: we place the $N_\text{FFT}$ rows in the middle of the \texttt{nFFTosf}-row matrix of zeros, leaving $(\text{osf}-1)N_\text{FFT}/2 = 32$ null subcarriers on each side.
+    \item Line 29: \texttt{ifft(X, [], 1)}, along the columns~\cite{ifft}.
+    \item Line 32: we copy the last \texttt{nCPosf} rows of each column on top of it, so each OFDM symbol has $(N_\text{FFT}+N_\text{CP})\,\text{osf}$ rows.
+    \item Line 35: \texttt{(:)} reads the matrix column by column, so the OFDM symbols come out one after the other.
 \end{enumerate}
+
+\begin{lstlisting}[caption={Our lines in \texttt{ofdmModulation.m} (Part A Steps 5--10).}, label={lst:ofdmmod}]
+ofdmGridFreq = reshape(symbols, nFFT - 1, nOFDMsymbols);                                         % line 18
+ofdmGridFreqDCNull = [ofdmGridFreq(1 : nFFT/2, :); zeros(1, nOFDMsymbols); ofdmGridFreq(nFFT/2 + 1 : end, :)]; % line 21
+ofdmGridFreqOversampled(nFFTosf/2 + 1 + (-nFFT/2 : nFFT/2 - 1), :) = ofdmGridFreqDCNull;          % line 25
+ofdmGridTime = ifft(X, [], 1);                                                                   % line 29
+ofdmGridTimeCP = [ofdmGridTime(end - nCPosf + 1 : end, :); ofdmGridTime];                         % line 32
+sOFDM = ofdmGridTimeCP(:);                                                                       % line 35
+\end{lstlisting}
 
 %=====================================================================
 \section*{Part B: Receiver}
 \begin{enumerate}[label=\textbf{Step \arabic*.}, leftmargin=*]
-    \item \missing{Differences with \texttt{receiverSC.m}: no correlation receiver, OFDM demodulation, one-tap equalizer.}
-    \item \missing{Parameters that match the transmitter (M, B, nFFT, nCP, symbol counts) and the DSO (Fs = 20 GSa/s, fc).}
-    \item \missing{Lines 55--56: $(N_\text{FFT}+N_\text{CP})\cdot\text{osf}$ samples per OFDM symbol.}
-    \item Done (\texttt{ofdmDemodulation.m}).
-    \item \missing{Line 18, \texttt{reshape()}.}
-    \item \missing{Line 21, remove the first \texttt{nCPosf} rows.}
-    \item \missing{Line 24, \texttt{fft()}~\cite{fft}.}
-    \item \missing{Line 28, remove the guard nulls.}
-    \item \missing{Line 31: DC is at position $N_\text{FFT}/2+1 = 17$ (after \texttt{fftshift}).}
-    \item Done: output is $(N_\text{FFT}-1) \times N_\text{OFDM}$.
+    \item Synchronization, filtering and IQ demodulation are the same as in \texttt{receiverSC.m}. After them, the correlation receiver and the FIR equalizer are replaced by \texttt{ofdmDemodulation()} (CP removal and FFT) and \texttt{ofdmEqualization()}, a single complex gain per subcarrier. The parameters are $B$, \texttt{nFFT} and \texttt{nCP} instead of $R_s$, and the sample counts are in OFDM symbols.
+    \item $M$, the modulation scheme, $B$, \texttt{nFFT}, \texttt{nCP} and the bit sequence have to match the transmitter. $F_s = 20$ GSa/s and $f_c = 2.4$ GHz match the DSO and the SG, so the oversampling factor at the receiver is $\text{osf} = F_s/B = 800$. The receiver checks \texttt{round(300/(nFFT-1))} data OFDM symbols, 10 for $N_\text{FFT} = 32$, which are the first 10 of the 14 sent, so the bits still match.
+    \item Lines 55--56: each OFDM symbol has $(N_\text{FFT}+N_\text{CP})\,\text{osf}$ samples, so \texttt{nPilotSamples = nPilotOFDMsymbols * (nFFT + nCP) * osf} and the same for the data, 57,600 and 288,000 samples for $N_\text{FFT} = 32$ and $N_\text{CP} = 4$.
+    \item Done (\texttt{ofdmDemodulation.m}, \cref{lst:ofdmdemod}).
+    \item Line 18: \texttt{reshape(rOFDM, nFFTosf + nCPosf, nOFDMsymbols)}, one OFDM symbol per column.
+    \item Line 21: we keep rows \texttt{nCPosf + 1} to the end of each column.
+    \item Line 24: \texttt{fft(ofdmGridTime, [], 1)}~\cite{fft}.
+    \item Line 28: we keep the $N_\text{FFT}$ rows in the middle, \texttt{nFFTosf/2 + 1 + (-nFFT/2 : nFFT/2 - 1)}, which drops the $(\text{osf}-1)N_\text{FFT}/2$ guard nulls on each side.
+    \item Line 31: after \texttt{fftshift}, DC is at position $N_\text{FFT}/2 + 1 = 17$, so we keep rows \texttt{[1 : nFFT/2, nFFT/2 + 2 : nFFT]}.
+    \item Done: the output is $(N_\text{FFT}-1) \times N_\text{OFDM}$.
     \item Done (\texttt{ofdmEqualization.m}).
-    \item \missing{Line 13: LS estimate of $H(f_k)$ per subcarrier, averaged over the pilot OFDM symbols.}
-    \item \missing{Line 16, $X(f_k)/H(f_k)$ with \texttt{./}.}
-    \item \missing{Wired (run 1) then wireless (run 2). Sanity check: \texttt{loopbackCheck.m}, max error $1.6 \times 10^{-15}$.}
-    \item Measurements (setup below).
+    \item Line 13 estimates the channel on each subcarrier by least squares from the pilots, $\hat{H}(f_k) = \sum_n s_{k,n}^* r_{k,n} / \sum_n |s_{k,n}|^2$, averaging over the pilot OFDM symbols. \texttt{H} is a column with one complex gain per data subcarrier. With the CP longer than the channel, each subcarrier only sees this gain, so we do not need the FIR equalizer of Module 6.
+    \item Line 16: \texttt{rDataEqualized = rData ./ H}, which divides every column (OFDM symbol) by \texttt{H}.
+    \item Before going to the lab we connected \texttt{ofdmModulation()} directly to \texttt{ofdmDemodulation()} in \texttt{loopbackCheck.m}: the symbols come back with a maximum error of $1.6 \times 10^{-15}$. Over the cable, 16-QAM gives a BER of \meas{run 1} and an EVM of \meas{run 1}\%, and over the air at 1.5 m a BER of \meas{run 2} and an EVM of \meas{run 2}\% (\cref{fig:rx-16qam,tab:extra}).
+    \item
     \begin{enumerate}[label=(\alph*)]
-        \item \missing{Spectrum of the received baseband signal: (i) bandwidth, (ii) vs.\ $N_\text{FFT}$ (runs 2, 7, 10), (iii) interpolation factor (runs 13, 2, 14: osf 2, 3, 4).}
-        \item \missing{Data rate $R = (N_\text{FFT}-1)\log_2 M \cdot B / (N_\text{FFT}+N_\text{CP})$ (data part only); vs.\ $N_\text{FFT}$ and $N_\text{CP}$.}
-        \item \missing{BER for $N_\text{FFT}$ = 16, 32, 64 and $N_\text{CP}$ = 0--8 (\cref{tab:ofdm}).}
-        \item \missing{Compared with single-carrier 16-PSK at 12.5 MBd, $B = 21.9$ MHz (run 16, Module 6 \texttt{receiverSC.m}), and OFDM 16-PSK (run 15).}
+        \item (i) The $N_\text{FFT}$ subcarriers are spaced $\Delta f = B/N_\text{FFT}$, so the signal occupies $B = 25$ MHz around the carrier (\cref{fig:spectrum}). In the received spectrum the band edges are at \meas{edges from Fig. spectrum\_nfft} MHz. (ii) No: with more subcarriers they are closer together, but the total band stays $B$, as the three spectra show \meas{one-line check of Fig. spectrum\_nfft}. (iii) The interpolation factor does not change the band either; it sets the sampling rate $\text{osf}\cdot B$, and the images move with it, to \meas{image positions for osf 2, 3, 4} MHz (\cref{fig:spectrum}b). \meas{one sentence: does the osf 2 image show up or get through, and does it change the BER (\cref{tab:extra})}.
+        \item (i) Each OFDM symbol lasts $(N_\text{FFT}+N_\text{CP})/B$ and carries $(N_\text{FFT}-1)\log_2 M$ bits, so $R = (N_\text{FFT}-1)\log_2 M \cdot B/(N_\text{FFT}+N_\text{CP})$, 86.1 Mb/s for 16-QAM with $N_\text{FFT} = 32$ and $N_\text{CP} = 4$, without the header and pilots. (ii) Slightly: more subcarriers make the empty DC subcarrier and the CP a smaller fraction, from 75.0 Mb/s with 16 subcarriers to 92.6 Mb/s with 64 (\cref{tab:ofdm}). (iii) Yes, it goes down with the CP length, from 96.9 Mb/s without CP to 77.5 Mb/s with $N_\text{CP} = 8$ for 32 subcarriers.
+        \item \Cref{tab:ofdm}. \meas{2--3 sentences: BER/EVM without CP vs with CP (runs 3--6 vs 2), at which $N_\text{CP}$ it stops improving; effect of $N_\text{FFT}$; the same at 3 m (runs 17--20)}.
+        \item With the same 25 MHz, single-carrier 16-PSK with our RRC pulse ($\beta = 0.75$) can only use $R_s = 25/1.75 = 14.3$ MBd, so 57.1 Mb/s, against 86.1 Mb/s for OFDM with 16 subcarrier symbols: OFDM wastes no band on the roll-off. We measured single carrier at 12.5 MBd (21.9 MHz, 50 Mb/s), the closest rate our scripts accept, with the Module 6 receiver (ZF, $L = 10$). Its BER is \meas{run 16} against \meas{run 15} for OFDM 16-PSK (\cref{tab:extra}). \meas{one sentence on which is better and why (CP and one-tap equalizer vs FIR equalizer)}.
     \end{enumerate}
-    \item \textit{Optional.} \missing{DC subcarrier for data (skip unless time).}
+    \item \textit{Optional.} We did not change the code. Using the DC subcarrier would add one data subcarrier, so $R = N_\text{FFT}\log_2 M \cdot B/(N_\text{FFT}+N_\text{CP})$, 88.9 instead of 86.1 Mb/s for $N_\text{FFT} = 32$. We expect a higher BER on that subcarrier, because of the LO leakage and DC offset of Part A Step 3(a).
 \end{enumerate}
 
+\begin{lstlisting}[caption={Our lines in \texttt{ofdmDemodulation.m}, \texttt{ofdmEqualization.m} and \texttt{receiverOFDM.m} (Part B Steps 3--13).}, label={lst:ofdmdemod}]
+nPilotSamples  = nPilotOFDMsymbols * (nFFT + nCP) * osf;                             % receiverOFDM.m, line 55
+nDataSamples   = nDataOFDMsymbols * (nFFT + nCP) * osf;                              % receiverOFDM.m, line 56
+ofdmGridTimeCP = reshape(rOFDM, nFFTosf + nCPosf, nOFDMsymbols);                     % line 18
+ofdmGridTime = ofdmGridTimeCP(nCPosf + 1 : end, :);                                  % line 21
+x = fft(ofdmGridTime, [], 1);                                                        % line 24
+ofdmGridFreqDCNull = ofdmGridFreqOversampled(nFFTosf/2 + 1 + (-nFFT/2 : nFFT/2 - 1), :); % line 28
+symbols = ofdmGridFreqDCNull([1 : nFFT/2, nFFT/2 + 2 : nFFT], :);                    % line 31
+rDataEqualized = rData ./ H;                                                         % ofdmEqualization.m, line 16
+\end{lstlisting}
+
 \subsection*{Measurement setup}
-As in Modules 5 and 6, we set the SG to 2.4 GHz and 10 dBm, with Dual Arb ON at $\text{osf} \cdot 25$ MHz (75 MHz unless noted), and captured 50 $\mu$s at 20 GSa/s on Channel 1 of the DSO (50 $\Omega$, DC coupling). \missing{wired cable, antennas at 1.5 m and 3 m, V/div, received power.}
+As in Modules 5 and 6, we set the SG to 2.4 GHz and 10 dBm, with Dual Arb ON at $\text{osf} \cdot 25$ MHz (75 MHz except for the osf 2 and 4 files), and captured 50 $\mu$s at 20 GSa/s on Channel 1 of the DSO (50 $\Omega$, DC coupling). For the wired case we used a coaxial cable from the SG to the DSO, at \meas{V/div}. For the wireless case, one antenna on the SG and one on the DSO, pointing the same way, at 1.5 m and 3 m, at \meas{V/div at 1.5 m and 3 m}. All SG files come from \texttt{makeWaveforms.m}, which follows \texttt{transmitterOFDM.m}, and all results from \texttt{reportResults.m}, which follows \texttt{receiverOFDM.m}. \meas{received power or Vpp; setup photo if taken}
 
 \begin{table}[H]
     \centering
-    \caption{OFDM 16-QAM, $B = 25$ MHz. BER and EVM from \texttt{checkCapture.m}, which follows \texttt{receiverOFDM.m}.}
+    \caption{OFDM 16-QAM, $B = 25$ MHz, osf 3: data rate (data part only), BER and EVM.}
     \label{tab:ofdm}
     \begin{tabular}{lccccc}
         \toprule
@@ -123,17 +147,31 @@ As in Modules 5 and 6, we set the SG to 2.4 GHz and 10 dBm, with Dual Arb ON at 
     \end{tabular}
 \end{table}
 
+\begin{table}[H]
+    \centering
+    \caption{Other cases, all with $N_\text{FFT} = 32$ and $N_\text{CP} = 4$ for OFDM.}
+    \label{tab:extra}
+    \begin{tabular}{llccc}
+        \toprule
+        Signal & Setup & $R$ (Mb/s) & BER & EVM (\%) \\
+        \midrule
+        \inputtable{tables/ofdm_extra.tex}
+        \bottomrule
+    \end{tabular}
+\end{table}
+
 \begin{figure}[H]
     \centering
-    \missingfig{0.8\linewidth}{the received baseband spectrum for osf 2, 3, 4 and $N_\text{FFT}$ 16, 32, 64}
-    \caption{Spectrum of the received baseband OFDM signal.}
+    \begin{subfigure}{\linewidth}\centering\fig{0.8\linewidth}{figures/spectrum_nfft.pdf}\caption{$N_\text{FFT}$ = 16, 32 and 64 (osf 3).}\end{subfigure}
+    \begin{subfigure}{\linewidth}\centering\fig{0.8\linewidth}{figures/spectrum_osf.pdf}\caption{osf = 2, 3 and 4 ($N_\text{FFT}$ = 32).}\end{subfigure}
+    \caption{Spectrum of the received 16-QAM OFDM signal at 1.5 m, moved to baseband without the lowpass filter so the images stay visible, $N_\text{CP} = 4$.}
     \label{fig:spectrum}
 \end{figure}
 
 \begin{figure}[H]
     \centering
-    \missingfig{0.8\linewidth}{the received 16-QAM constellation, wired and 1.5 m}
-    \caption{Received OFDM 16-QAM symbols after equalization.}
+    \fig{0.8\linewidth}{figures/rx_16qam.pdf}
+    \caption{Received 16-QAM symbols after equalization, $N_\text{FFT} = 32$, $N_\text{CP} = 4$: wired (left) and 1.5 m (right), with the ideal points (black).}
     \label{fig:rx-16qam}
 \end{figure}
 
@@ -141,7 +179,7 @@ As in Modules 5 and 6, we set the SG to 2.4 GHz and 10 dBm, with Dual Arb ON at 
 \section*{Changes to the Given Code}
 \begin{itemize}
     \item \texttt{ofdmModulation.m}: lines 18, 21, 25, 29, 32 and 35 (Part A Steps 5--10). \texttt{receiverOFDM.m}: lines 55--56 (Part B Step 3). \texttt{ofdmDemodulation.m}: lines 18, 21, 24, 28 and 31 (Steps 5--9). \texttt{ofdmEqualization.m}: line 16 (Step 13). Each edit is between \texttt{\%An\%\%\%\%\%} or \texttt{\%Bn\%\%\%\%\%} markers.
-    \item Our own scripts, not given: \texttt{reportResults.m} (rows of \cref{tab:ofdm}), \texttt{makeWaveforms.m} (all SG files in one run), \texttt{checkCapture.m} (BER, SER, EVM per capture) and \texttt{loopbackCheck.m} (Step 14 sanity check).
+    \item Our own scripts, not given: \texttt{makeWaveforms.m} (all SG files in one run), \texttt{checkCapture.m} (BER, SER and EVM of one capture), \texttt{reportResults.m} (all tables and figures), \texttt{scCheck.m} (the Module 6 receiver for the single-carrier capture, with the Module 6 functions in \texttt{sc\_functions/}) and \texttt{loopbackCheck.m} (Step 14).
 \end{itemize}
 
 \begin{thebibliography}{9}

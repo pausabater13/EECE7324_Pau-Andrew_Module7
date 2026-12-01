@@ -1,4 +1,4 @@
-function [ber, ser, evmPct] = checkCapture(filename, M, modScheme, nFFT, nCP)
+function [ber, ser, evmPct, sym, yDSO] = checkCapture(filename, M, modScheme, nFFT, nCP)
 % Bench check of one DSO capture: same steps as receiverOFDM.m, prints BER, SER and EVM.
 % Example: checkCapture("captures/wireless_1p5m/ofdm_16qam_N32_CP4.mat", 16, "qam", 32, 4)
 
