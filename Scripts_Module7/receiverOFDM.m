@@ -7,23 +7,23 @@ close("all");   % Close all figures.
 addpath("functions/"); % Add functions folder to search path.
 
 %% Parameters
-M = 2 ^ 4;         % Modulation order.
-modScheme = "qam"; % Modulation scheme ("psk" or "qam").
+M = 2 ^ 4;         % Modulation order. Must match the transmitter.
+modScheme = "qam"; % Modulation scheme ("psk" or "qam"). Must match the transmitter.
 
-B = 25e6;   % [Hz] Total Passband Bandwidth.
-Fs = 20e9;  % [Sa/s] Sampling frequency.
-fc = 2.4e9; % [Hz] Carrier Frequency.
+B = 25e6;   % [Hz] Total Passband Bandwidth. Must match the transmitter.
+Fs = 20e9;  % [Sa/s] Sampling frequency. Must match the DSO (20 GSa/s), not the SG (75 MSa/s).
+fc = 2.4e9; % [Hz] Carrier Frequency. Must match the SG carrier.
 
-nFFT = 32; % Number of subcarriers (FFT length).
-nCP  = 4;  % Cyclic prefix length.
+nFFT = 32; % Number of subcarriers (FFT length). Must match the transmitter.
+nCP  = 4;  % Cyclic prefix length. Must match the transmitter.
 
-osf = Fs / B; % Oversampling factor.
+osf = Fs / B; % Oversampling factor. From the DSO rate (800 here), not the transmitter osf (3).
 
-nPilotOFDMsymbols = round(60 / (nFFT-1));     % Number of pilot OFDM symbols.
-nDataOFDMsymbols  = round(60 * 5 / (nFFT-1)); % Number of data OFDM symbols.
+nPilotOFDMsymbols = round(60 / (nFFT-1));     % Number of pilot OFDM symbols. Must match the transmitter.
+nDataOFDMsymbols  = round(60 * 5 / (nFFT-1)); % Number of data OFDM symbols. Only the first ones the transmitter sends (60 * 7 there), e.g. 10 of 14 for nFFT = 32.
 
 %% Load captured received signal
-filename = "your_signal.mat"; % Update with your file name.
+filename = "your_signal.mat"; % Update with your file name. DSO capture of the same transmitter file.
 load(filename);      % Load file.
 t    = Time_s;       % [s] Time vector.
 yDSO = Trace_1_VOLT; % [V] Received signal vector.

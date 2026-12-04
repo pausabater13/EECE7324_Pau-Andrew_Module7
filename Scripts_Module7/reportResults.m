@@ -13,32 +13,41 @@ runs = {"wireless_1p5m",16,0; "wireless_1p5m",16,4; "wireless_1p5m",16,8; ...
         "wireless_1p5m",64,0; "wireless_1p5m",64,4; "wireless_1p5m",64,8; ...
         "wireless_3m",32,0; "wireless_3m",32,4; "wireless_3m",64,0; "wireless_3m",64,4};
 label = struct("wired", "Wired", "wireless_1p5m", "1.5 m", "wireless_3m", "3 m");
-fid = fopen("../tables/ofdm_ber.tex", "w");
+fid = fopen("../tables/ofdm_ber.tex", "w"); nRows = 0;
 for k = 1 : size(runs, 1)
     [setup, N, CP] = runs{k, :};
     f = capture(setup, sprintf("ofdm_16qam_N%d_CP%d", N, CP)); if f == "", continue; end
     [ber, ~, evm] = checkCapture(f, 16, "qam", N, CP);
-    fprintf(fid, "%s & %d & %d & %.1f & %.1e & %.1f \\\\\n", label.(setup), N, CP, rate(N, CP, 16), ber, evm);
+    fprintf(fid, "%s & %d & %d & %.1f & %.1e & %.1f \\\\\n", label.(setup), N, CP, rate(N, CP, 16), ber, evm); nRows = nRows + 1;
 end
+if nRows == 0, fprintf(fid, "\\multicolumn{6}{c}{\\meas{no 1.5 m / 3 m captures yet}} \\\\\n"); end
 fclose(fid);
 
 % Table extra
 fid = fopen("../tables/ofdm_extra.tex", "w");
-extra = {"wired","ofdm_16qam_N32_CP4","OFDM 16-QAM, wired",16,"qam"; ...
-         "wireless_1p5m","ofdm_16qam_N32_CP4_osf2","OFDM 16-QAM, osf 2",16,"qam"; ...
-         "wireless_1p5m","ofdm_16qam_N32_CP4","OFDM 16-QAM, osf 3",16,"qam"; ...
-         "wireless_1p5m","ofdm_16qam_N32_CP4_osf4","OFDM 16-QAM, osf 4",16,"qam"; ...
-         "wireless_1p5m","ofdm_16psk_N32_CP4","OFDM 16-PSK",16,"psk"};
+% SG clock fixed at 75 MHz, so the bandwidth is B = 75 MHz / osf of the file.
+extra = {"wired","ofdm_16qam_N32_CP4","OFDM 16-QAM, wired",16,"qam",3; ...
+         "wireless_1p5m","ofdm_16qam_N32_CP4_osf2","OFDM 16-QAM, osf 2 ($B$ = 37.5 MHz)",16,"qam",2; ...
+         "wireless_1p5m","ofdm_16qam_N32_CP4","OFDM 16-QAM, osf 3 ($B$ = 25 MHz)",16,"qam",3; ...
+         "wireless_1p5m","ofdm_16qam_N32_CP4_osf4","OFDM 16-QAM, osf 4 ($B$ = 18.75 MHz)",16,"qam",4; ...
+         "wireless_1p5m","ofdm_16psk_N32_CP4","OFDM 16-PSK",16,"psk",3};
 for k = 1 : size(extra, 1)
-    [setup, name, txt, M, sch] = extra{k, :};
+    [setup, name, txt, M, sch, o] = extra{k, :};
     f = capture(setup, name); if f == "", continue; end
-    [ber, ~, evm] = checkCapture(f, M, sch, 32, 4);
-    fprintf(fid, "%s & %s & %.1f & %.1e & %.1f \\\\\n", txt, label.(setup), rate(32, 4, M), ber, evm);
+    Bk = 75e6 / o;
+    [ber, ~, evm] = checkCapture(f, M, sch, 32, 4, Bk);
+    fprintf(fid, "%s & %s & %.1f & %.1e & %.1f \\\\\n", txt, label.(setup), (32 - 1) * log2(M) * Bk / 36 / 1e6, ber, evm);
 end
-f = capture("wireless_1p5m", "sc_16psk_12.5SR");
-if f ~= ""
-    [ber, evm] = scCheck(f, 16, 12.5e6);
-    fprintf(fid, "SC 16-PSK, 12.5 MBd & 1.5 m & %.1f & %.1e & %.1f \\\\\n", 4 * 12.5, ber, evm);
+% The SC frame (32.6 us) does not always fit whole in 50 us: use the first acquisition that decodes.
+for f = "captures/wireless_1p5m/sc_16psk_12.5SR" + ["", "_a", "_b"] + ".mat"
+    if ~isfile(f), continue; end
+    try
+        [ber, evm] = scCheck(f, 16, 12.5e6);
+        fprintf(fid, "SC 16-PSK, 12.5 MBd & 1.5 m & %.1f & %.1e & %.1f \\\\\n", 4 * 12.5, ber, evm);
+        break
+    catch
+        fprintf("%s: frame not complete, trying the next acquisition\n", f);
+    end
 end
 fclose(fid);
 
@@ -46,7 +55,7 @@ fclose(fid);
 spectrumFigure("spectrum_nfft", {"ofdm_16qam_N16_CP4","ofdm_16qam_N32_CP4","ofdm_16qam_N64_CP4"}, ...
                ["$N_\mathrm{FFT}$ = 16", "32", "64"]);
 spectrumFigure("spectrum_osf", {"ofdm_16qam_N32_CP4_osf2","ofdm_16qam_N32_CP4","ofdm_16qam_N32_CP4_osf4"}, ...
-               ["osf = 2", "3", "4"]);
+               ["osf 2 (37.5 MHz)", "osf 3 (25 MHz)", "osf 4 (18.75 MHz)"]);
 
 % Figure: received constellations, wired and 1.5 m
 figure(Position=[100 100 700 330]); t = tiledlayout(1, 2, TileSpacing="compact");
