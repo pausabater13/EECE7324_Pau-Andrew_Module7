@@ -175,7 +175,9 @@ rDataEqualized = rData ./ H;
 \end{enumerate}
 
 \subsection*{Measurement setup}
-As in Modules 5 and 6, we set the SG to 2.4 GHz and 10 dBm, with Dual Arb ON at $\text{osf} \cdot 25$ MHz (75 MHz except for the osf 2 and 4 files), and captured 50 $\mu$s at 20 GSa/s on Channel 1 of the DSO (50 $\Omega$, DC coupling). For the wired case we used a coaxial cable from the SG to the DSO, at \meas{V/div}. For the wireless case, one antenna on the SG and one on the DSO, pointing the same way, at 1.5 m and 3 m, at \meas{V/div at 1.5 m and 3 m}. All SG files come from \texttt{makeWaveforms.m}, which follows \texttt{transmitterOFDM.m}, and all results from \texttt{reportResults.m}, which follows \texttt{receiverOFDM.m}. \meas{received power or Vpp; setup photo if taken}
+As in Modules 5 and 6, we set the SG to 2.4 GHz and 10 dBm, with Dual Arb ON at $\text{osf} \cdot 25$ MHz (75 MHz except for the osf 2 and 4 files), and captured 50 $\mu$s at 20 GSa/s on Channel 1 of the DSO (50 $\Omega$, DC coupling). \missing{fix the SG clock sentence: the captures only decode with the SG at 75 MHz for every file, so the osf 2 and 4 files had $B = 37.5$ and $18.75$ MHz, not 25 MHz}. For the wired case we used a coaxial cable from the SG to the DSO, at \meas{V/div}. For the wireless case, one antenna on the SG and one on the DSO, pointing the same way, at 1.5 m and 3 m, at \meas{V/div at 1.5 m and 3 m}. \missing{there are no 3 m captures (not required by the handout): remove 3 m here; we have 1.5 m and one 30 cm capture}. \missing{V/div was not written down: give the peak-to-peak voltage of the captures instead, wired 5.3 V, 30 cm 0.23 V, 1.5 m 0.02--0.05 V}. All SG files come from \texttt{makeWaveforms.m}, which follows \texttt{transmitterOFDM.m}, and all results from \texttt{reportResults.m}, which follows \texttt{receiverOFDM.m}. \meas{received power or Vpp; setup photo if taken}
+% OPTIONAL: add the 30 cm capture (16-QAM, N_FFT = 32, N_CP = 4: BER 0, EVM 4.4%) as a row of Table extra
+% and as a third tile of Fig. rx-16qam; reportResults.m does not read captures/wireless_30cm yet.
 
 \subsection*{Results}
 \begin{enumerate}[resume]
@@ -195,7 +197,15 @@ As in Modules 5 and 6, we set the SG to 2.4 GHz and 10 dBm, with Dual Arb ON at 
             \item The $N_\text{FFT}$ subcarriers are spaced $\Delta f = B/N_\text{FFT}$, so the signal occupies $B = 25$ MHz around the carrier (\cref{fig:spectrum}). In the received spectrum the band edges are at \meas{edges from Fig. spectrum\_nfft} MHz.
             \item No: with more subcarriers they are closer together, but the total band stays $B$, as the three spectra show \meas{one-line check of Fig. spectrum\_nfft}.
             \item The interpolation factor does not change the band either; it sets the sampling rate $\text{osf}\cdot B$, and the images move with it, to \meas{image positions for osf 2, 3, 4} MHz (\cref{fig:spectrum}b). \meas{one sentence: does the osf 2 image show up or get through, and does it change the BER (\cref{tab:extra})}.
+            \missing{MATLAB: the measured osf runs changed $B$ (75 MHz/osf) instead of the interpolation, and the SG filters out the images, so show this with the transmitter only: spectrum of \texttt{sFrame} at fixed $B = 25$ MHz for osf = 1, 2, 3, 4, at $F_s = \text{osf}\cdot B$, with the images at multiples of $\text{osf}\cdot B$ (\cref{fig:sim-osf}). Rewrite this item from it and say what \cref{fig:spectrum}b really shows (three bandwidths)}.
         \end{enumerate}
+
+        \begin{figure}[H]
+            \centering
+            \missingfig{0.8\linewidth}{simulated transmitter spectrum, $B = 25$ MHz, osf = 1, 2, 3, 4 (MATLAB, no channel)}
+            \caption{Simulated spectrum of the transmitted OFDM signal for osf = 1 to 4 at the same $B = 25$ MHz.}
+            \label{fig:sim-osf}
+        \end{figure}
 
         \begin{figure}[H]
             \centering
@@ -214,7 +224,17 @@ As in Modules 5 and 6, we set the SG to 2.4 GHz and 10 dBm, with Dual Arb ON at 
             \item Yes, it goes down with the CP length, from 96.9 Mb/s without CP to 77.5 Mb/s with $N_\text{CP} = 8$ for 32 subcarriers.
         \end{enumerate}
 
-        \item \Cref{tab:ofdm}. \meas{2--3 sentences: BER/EVM without CP vs with CP (runs 3--6 vs 2), at which $N_\text{CP}$ it stops improving; effect of $N_\text{FFT}$; the same at 3 m (runs 17--20)}.
+        \item \Cref{tab:ofdm}. \meas{2--3 sentences: BER/EVM without CP vs with CP (runs 3--6 vs 2), at which $N_\text{CP}$ it stops improving; effect of $N_\text{FFT}$}.
+        % Not needed: the handout does not ask for 3 m, and we have no 3 m captures (runs 17--20 dropped).
+        \missing{explain the measured trend: $N_\text{CP} = 0$ already has no errors at 1.5 m, while $N_\text{CP} = 8$ (BER $1.0\times10^{-1}$, the second capture $2.1\times10^{-1}$) and $N_\text{FFT} = 64$ ($1.3\times10^{-1}$) have errors that more CP cannot cause: no phase drift over the OFDM symbols, errors on some subcarriers much more than others, so most likely the channel or an interferer changed during those captures}.
+        \missing{MATLAB: BER and EVM vs $N_\text{CP}$ = 0, 1, 2, 4, 8 and vs $N_\text{FFT}$ = 16, 32, 64, through the simulated link (transmitter, resample to 20 GSa/s, 2.4 GHz, multipath channel with a delay spread longer than the short CPs, AWGN, \texttt{receiverOFDM.m}), to show the trend the 1.5 m channel is too short to show (\cref{fig:sim-cp})}.
+
+        \begin{figure}[H]
+            \centering
+            \missingfig{0.8\linewidth}{simulated BER/EVM vs $N_\text{CP}$ for $N_\text{FFT}$ = 16, 32, 64 through a multipath channel (MATLAB)}
+            \caption{Simulated BER and EVM of 16-QAM OFDM against the CP length for $N_\text{FFT}$ = 16, 32 and 64, through a multipath channel.}
+            \label{fig:sim-cp}
+        \end{figure}
 
         \begin{table}[H]
             \centering
@@ -231,6 +251,15 @@ As in Modules 5 and 6, we set the SG to 2.4 GHz and 10 dBm, with Dual Arb ON at 
         \end{table}
 
         \item With the same 25 MHz, single-carrier 16-PSK with our RRC pulse ($\beta = 0.75$) can only use $R_s = 25/1.75 = 14.3$ MBd, so 57.1 Mb/s, against 86.1 Mb/s for OFDM with 16 subcarrier symbols: OFDM wastes no band on the roll-off. We measured single carrier at 12.5 MBd (21.9 MHz, 50 Mb/s), the closest rate our scripts accept, with the Module 6 receiver (ZF, $L = 10$). Its BER is \meas{run 16} against \meas{run 15} for OFDM 16-PSK (\cref{tab:extra}). \meas{one sentence on which is better and why (CP and one-tap equalizer vs FIR equalizer)}.
+        \missing{say that this BER comparison is weak: the single carrier used 21.9 MHz, not 25 MHz, and the OFDM 16-PSK capture (BER $1.4\times10^{-1}$, EVM 40.5\%) is one of the captures with errors that the CP does not explain}.
+        % OPTIONAL (recommended): fair BER comparison in MATLAB, OFDM 16-PSK vs single-carrier 16-PSK through the
+        % same simulated channel and bandwidth, as a figure here (BER vs SNR, or one row per channel).
+        % \begin{figure}[H]
+        %     \centering
+        %     \missingfig{0.8\linewidth}{simulated BER of OFDM vs single-carrier 16-PSK, same channel and bandwidth (MATLAB)}
+        %     \caption{Simulated BER of OFDM and single-carrier 16-PSK through the same channel, $B = 25$ MHz.}
+        %     \label{fig:sim-sc}
+        % \end{figure}
 
         \begin{table}[H]
             \centering
@@ -245,9 +274,12 @@ As in Modules 5 and 6, we set the SG to 2.4 GHz and 10 dBm, with Dual Arb ON at 
             \caption{Other cases, all with $N_\text{FFT} = 32$ and $N_\text{CP} = 4$ for OFDM.}
             \label{tab:extra}
         \end{table}
+        \missing{rerun \texttt{reportResults.m}: the osf 2 and osf 4 rows above were decoded at $B = 25$ MHz (BER 0.5); decoded at 37.5 and 18.75 MHz they give BER $7.6\times10^{-2}$ and $2.7\times10^{-2}$, EVM 41.8\% and 25.7\%, $R$ = 129.2 and 64.6 Mb/s. This also updates the legend of \cref{fig:spectrum}b}.
     \end{enumerate}
 
     \item \textit{Optional.} We did not change the code. Using the DC subcarrier would add one data subcarrier, so $R = N_\text{FFT}\log_2 M \cdot B/(N_\text{FFT}+N_\text{CP})$, 88.9 instead of 86.1 Mb/s for $N_\text{FFT} = 32$. We expect a higher BER on that subcarrier, because of the LO leakage and DC offset of Part A Step 3(a).
+    % OPTIONAL: Step 16 is optional, so the text above is enough. A bonus would be one simulated run with the
+    % DC subcarrier used for data (same channel as Fig. sim-cp), giving the BER/EVM on that subcarrier.
 \end{enumerate}
 
 %=====================================================================
