@@ -24,6 +24,8 @@
 \newcommand{\missing}[1]{\textcolor{red}{[MISSING: #1]}}
 % Numbers to fill in from the existing captures or the MATLAB simulations (no new captures are possible)
 \newcommand{\meas}[1]{\textcolor{red}{[MEAS: #1]}}
+% New text to review before submission is in blue (replace \review{...} by its content once approved)
+\newcommand{\review}[1]{\textcolor{blue}{#1}}
 
 % Includes the figure if the file exists; otherwise draws a red placeholder box with the expected path
 \newcommand{\fig}[2]{%
@@ -175,7 +177,8 @@ rDataEqualized = rData ./ H;
 \end{enumerate}
 
 \subsection*{Measurement setup}
-As in Modules 5 and 6, we set the SG to 2.4 GHz and 10 dBm, with Dual Arb ON at $\text{osf} \cdot 25$ MHz (75 MHz except for the osf 2 and 4 files), and captured 50 $\mu$s at 20 GSa/s on Channel 1 of the DSO (50 $\Omega$, DC coupling). \missing{fix the SG clock sentence: the captures only decode with the SG at 75 MHz for every file, so the osf 2 and 4 files had $B = 37.5$ and $18.75$ MHz, not 25 MHz}. For the wired case we used a coaxial cable from the SG to the DSO. For the wireless case, one antenna on the SG and one on the DSO, pointing the same way, at 1.5 m. \missing{V/div was not written down: give the peak-to-peak voltage of the captures instead, wired 5.3 V, 1.5 m 0.02--0.05 V}. All SG files come from \texttt{makeWaveforms.m}, which follows \texttt{transmitterOFDM.m}, and all results from \texttt{reportResults.m}, which follows \texttt{receiverOFDM.m}.
+% OLD (wrong SG clock): As in Modules 5 and 6, we set the SG to 2.4 GHz and 10 dBm, with Dual Arb ON at $\text{osf} \cdot 25$ MHz (75 MHz except for the osf 2 and 4 files), and captured 50 $\mu$s at 20 GSa/s on Channel 1 of the DSO (50 $\Omega$, DC coupling).
+\review{As in Modules 5 and 6, we set the SG to 2.4 GHz and 10 dBm, with Dual Arb ON at 75 MHz for every file, and captured 50 $\mu$s at 20 GSa/s on Channel 1 of the DSO (50 $\Omega$, DC coupling). Since the SG sample clock stayed at 75 MHz, the osf 2 and osf 4 files were played with $B = 75~\text{MHz}/\text{osf} = 37.5$ and $18.75$ MHz instead of 25 MHz, and we decoded them with those bandwidths (\cref{tab:extra}, \cref{fig:spectrum}b).} For the wired case we used a coaxial cable from the SG to the DSO. For the wireless case, one antenna on the SG and one on the DSO, pointing the same way, at 1.5 m. \missing{V/div was not written down: give the peak-to-peak voltage of the captures instead, wired 5.3 V, 1.5 m 0.02--0.05 V}. All SG files come from \texttt{makeWaveforms.m}, which follows \texttt{transmitterOFDM.m}, and all results from \texttt{reportResults.m}, which follows \texttt{receiverOFDM.m}.
 
 \subsection*{Results}
 \begin{enumerate}[resume]
