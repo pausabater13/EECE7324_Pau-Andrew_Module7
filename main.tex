@@ -71,7 +71,7 @@
 
     \item
     \begin{enumerate}[label=\alph*)]
-        \item Oversampling means using more samples per second than the signal needs, here $\text{osf} = F_s/B = 75/25 = 3$. In OFDM we do it by zero padding: the IFFT has $N_\text{FFT}\cdot\text{osf} = 96$ points over $F_s$, with the 32 subcarriers in the middle and zeros around them (Step 7, \cref{fig:osf-grid}). The spacing stays $\Delta f = F_s/(N_\text{FFT}\,\text{osf}) = B/N_\text{FFT}$, so the bandwidth is still $B = 25$ MHz; only the sampling rate grows, and the spectral images move out to multiples of 75 MHz. We need it because the SG plays the samples at 75 MSa/s: without the nulls the 32 subcarriers would fill all 75 MHz, and with them the band sits well inside, so the SG's filter can remove the images.
+        \item Oversampling means using more samples per second than the signal needs, here $\text{osf} = F_s/B = 75/25 = 3$. In OFDM we do it by zero padding: the IFFT has $N_\text{FFT}\cdot\text{osf} = 96$ points over $F_s$, with the 32 subcarriers in the middle and zeros around them (Step 7, \cref{fig:osf-grid}). The spacing stays $\Delta f = F_s/(N_\text{FFT}\,\text{osf}) = B/N_\text{FFT}$, so the bandwidth is still $B = 25$ MHz; only the sampling rate grows, and the spectral images move out to multiples of 75 MHz. We need it because the SG plays the samples at 75 MSa/s. Without the nulls, the 32 subcarriers would fill all 75 MHz, and with them the band sits well inside, so the SG's filter can remove the images.
     \end{enumerate}
 
     \item Line 38 takes the first \texttt{nDataOFDMsymbols * (nFFT - 1) * log2(M)} bits: each OFDM symbol carries one QAM symbol on each of its \texttt{nFFT - 1} data subcarriers, and each QAM symbol carries $\log_2 M$ bits.
