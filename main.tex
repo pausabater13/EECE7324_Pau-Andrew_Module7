@@ -22,7 +22,7 @@
 
 % Items still missing before submission are highlighted in red
 \newcommand{\missing}[1]{\textcolor{red}{[MISSING: #1]}}
-% Numbers to take from today's measurements (finish checklist: ../20261201_module7_finish_checklist_v1.md)
+% Numbers to fill in from the existing captures or the MATLAB simulations (no new captures are possible)
 \newcommand{\meas}[1]{\textcolor{red}{[MEAS: #1]}}
 
 % Includes the figure if the file exists; otherwise draws a red placeholder box with the expected path
@@ -32,7 +32,7 @@
         {\fcolorbox{red}{white}{\begin{minipage}[c][3cm][c]{\dimexpr #1-2\fboxsep-2\fboxrule\relax}\centering\color{red}\small MISSING FIGURE\\{\scriptsize\texttt{\detokenize{#2}}}\end{minipage}}}%
 }
 
-% Placeholder box for a figure that has not been taken yet: \missingfig{width}{description}
+% Placeholder box for a figure that has not been made yet: \missingfig{width}{description}
 \newcommand{\missingfig}[2]{%
     \fcolorbox{red}{white}{\begin{minipage}[c][3cm][c]{\dimexpr #1-2\fboxsep-2\fboxrule\relax}\centering\color{red}\small MISSING: figure of #2\end{minipage}}%
 }
@@ -175,7 +175,7 @@ rDataEqualized = rData ./ H;
 \end{enumerate}
 
 \subsection*{Measurement setup}
-As in Modules 5 and 6, we set the SG to 2.4 GHz and 10 dBm, with Dual Arb ON at $\text{osf} \cdot 25$ MHz (75 MHz except for the osf 2 and 4 files), and captured 50 $\mu$s at 20 GSa/s on Channel 1 of the DSO (50 $\Omega$, DC coupling). \missing{fix the SG clock sentence: the captures only decode with the SG at 75 MHz for every file, so the osf 2 and 4 files had $B = 37.5$ and $18.75$ MHz, not 25 MHz}. For the wired case we used a coaxial cable from the SG to the DSO, at \meas{V/div}. For the wireless case, one antenna on the SG and one on the DSO, pointing the same way, at 1.5 m and 3 m, at \meas{V/div at 1.5 m and 3 m}. \missing{there are no 3 m captures (not required by the handout): remove 3 m here; we have 1.5 m and one 30 cm capture}. \missing{V/div was not written down: give the peak-to-peak voltage of the captures instead, wired 5.3 V, 30 cm 0.23 V, 1.5 m 0.02--0.05 V}. All SG files come from \texttt{makeWaveforms.m}, which follows \texttt{transmitterOFDM.m}, and all results from \texttt{reportResults.m}, which follows \texttt{receiverOFDM.m}. \meas{received power or Vpp; setup photo if taken}
+As in Modules 5 and 6, we set the SG to 2.4 GHz and 10 dBm, with Dual Arb ON at $\text{osf} \cdot 25$ MHz (75 MHz except for the osf 2 and 4 files), and captured 50 $\mu$s at 20 GSa/s on Channel 1 of the DSO (50 $\Omega$, DC coupling). \missing{fix the SG clock sentence: the captures only decode with the SG at 75 MHz for every file, so the osf 2 and 4 files had $B = 37.5$ and $18.75$ MHz, not 25 MHz}. For the wired case we used a coaxial cable from the SG to the DSO. For the wireless case, one antenna on the SG and one on the DSO, pointing the same way, at 1.5 m. \missing{V/div was not written down: give the peak-to-peak voltage of the captures instead, wired 5.3 V, 1.5 m 0.02--0.05 V}. All SG files come from \texttt{makeWaveforms.m}, which follows \texttt{transmitterOFDM.m}, and all results from \texttt{reportResults.m}, which follows \texttt{receiverOFDM.m}.
 
 \subsection*{Results}
 \begin{enumerate}[resume]
@@ -194,7 +194,7 @@ As in Modules 5 and 6, we set the SG to 2.4 GHz and 10 dBm, with Dual Arb ON at 
         \begin{enumerate}[label=\roman*.]
             \item The $N_\text{FFT}$ subcarriers are spaced $\Delta f = B/N_\text{FFT}$, so the signal occupies $B = 25$ MHz around the carrier (\cref{fig:spectrum}). In the received spectrum the band edges are at \meas{edges from Fig. spectrum\_nfft} MHz.
             \item No: with more subcarriers they are closer together, but the total band stays $B$, as the three spectra show \meas{one-line check of Fig. spectrum\_nfft}.
-            \item The interpolation factor does not change the band either; it sets the sampling rate $\text{osf}\cdot B$, and the images move with it, to \meas{image positions for osf 2, 3, 4} MHz (\cref{fig:spectrum}b). \meas{one sentence: does the osf 2 image show up or get through, and does it change the BER (\cref{tab:extra})}.
+            \item The interpolation factor does not change the band either; it sets the sampling rate $\text{osf}\cdot B$, and the images move with it, to \meas{image positions for osf 1--4 from the simulated \cref{fig:sim-osf}} MHz.
             \missing{MATLAB: the measured osf runs changed $B$ (75 MHz/osf) instead of the interpolation, and the SG filters out the images, so show this with the transmitter only: spectrum of \texttt{sFrame} at fixed $B = 25$ MHz for osf = 1, 2, 3, 4, at $F_s = \text{osf}\cdot B$, with the images at multiples of $\text{osf}\cdot B$ (\cref{fig:sim-osf}). Rewrite this item from it and say what \cref{fig:spectrum}b really shows (three bandwidths)}.
         \end{enumerate}
 
@@ -222,7 +222,7 @@ As in Modules 5 and 6, we set the SG to 2.4 GHz and 10 dBm, with Dual Arb ON at 
             \item Yes, it goes down with the CP length, from 96.9 Mb/s without CP to 77.5 Mb/s with $N_\text{CP} = 8$ for 32 subcarriers.
         \end{enumerate}
 
-        \item \Cref{tab:ofdm}. \meas{2--3 sentences: BER/EVM without CP vs with CP (runs 3--6 vs 2), at which $N_\text{CP}$ it stops improving; effect of $N_\text{FFT}$}.
+        \item \Cref{tab:ofdm}. \meas{2--3 sentences from the existing captures in \cref{tab:ofdm}: BER/EVM for $N_\text{CP}$ = 0, 4, 8 at $N_\text{FFT} = 32$, and for $N_\text{FFT}$ = 16, 32, 64 at $N_\text{CP} = 4$}.
         \missing{explain the measured trend: $N_\text{CP} = 0$ already has no errors at 1.5 m, while $N_\text{CP} = 8$ (BER $1.0\times10^{-1}$, the second capture $2.1\times10^{-1}$) and $N_\text{FFT} = 64$ ($1.3\times10^{-1}$) have errors that more CP cannot cause: no phase drift over the OFDM symbols, errors on some subcarriers much more than others, so most likely the channel or an interferer changed during those captures}.
         \missing{MATLAB: BER and EVM vs $N_\text{CP}$ = 0, 1, 2, 4, 8 and vs $N_\text{FFT}$ = 16, 32, 64, through the simulated link (transmitter, resample to 20 GSa/s, 2.4 GHz, multipath channel with a delay spread longer than the short CPs, AWGN, \texttt{receiverOFDM.m}), to show the trend the 1.5 m channel is too short to show (\cref{fig:sim-cp})}.
 
@@ -247,7 +247,7 @@ As in Modules 5 and 6, we set the SG to 2.4 GHz and 10 dBm, with Dual Arb ON at 
             \label{tab:ofdm}
         \end{table}
 
-        \item With the same 25 MHz, single-carrier 16-PSK with our RRC pulse ($\beta = 0.75$) can only use $R_s = 25/1.75 = 14.3$ MBd, so 57.1 Mb/s, against 86.1 Mb/s for OFDM with 16 subcarrier symbols: OFDM wastes no band on the roll-off. We measured single carrier at 12.5 MBd (21.9 MHz, 50 Mb/s), the closest rate our scripts accept, with the Module 6 receiver (ZF, $L = 10$). Its BER is \meas{run 16} against \meas{run 15} for OFDM 16-PSK (\cref{tab:extra}). \meas{one sentence on which is better and why (CP and one-tap equalizer vs FIR equalizer)}.
+        \item With the same 25 MHz, single-carrier 16-PSK with our RRC pulse ($\beta = 0.75$) can only use $R_s = 25/1.75 = 14.3$ MBd, so 57.1 Mb/s, against 86.1 Mb/s for OFDM with 16 subcarrier symbols: OFDM wastes no band on the roll-off. We measured single carrier at 12.5 MBd (21.9 MHz, 50 Mb/s), the closest rate our scripts accept, with the Module 6 receiver (ZF, $L = 10$). Its BER is 0 (EVM 7.0\%) against $1.4\times10^{-1}$ (EVM 40.5\%) for OFDM 16-PSK (\cref{tab:extra}). \meas{one sentence on which is better and why (CP and one-tap equalizer vs FIR equalizer)}.
         \missing{say that this BER comparison is weak: the single carrier used 21.9 MHz, not 25 MHz, and the OFDM 16-PSK capture (BER $1.4\times10^{-1}$, EVM 40.5\%) is one of the captures with errors that the CP does not explain}.
 
         \begin{table}[H]
