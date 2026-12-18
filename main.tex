@@ -69,7 +69,7 @@
 \section*{Part A: Transmitter}
 %=====================================================================
 \begin{enumerate}
-    \item The structure is the same as \texttt{transmitterSC.m}: header, pilot and data, then frame integration and the SG file. The differences are in the parameters and in how pilot and data are shaped. We now set the total bandwidth $B$ and the oversampling factor $\text{osf} = F_s/B$ instead of $R_s$ and \texttt{sps}, plus \texttt{nFFT} and \texttt{nCP}. The pilot and data are counted in OFDM symbols, \texttt{round(60/(nFFT-1))} and \texttt{round(420/(nFFT-1))}, so about 60 and 420 QAM symbols. They go through \texttt{ofdmModulation()} instead of \texttt{pulseShaping()}. Only the header is still a single-carrier BPSK signal with the RRC pulse, so the receiver can synchronize as before.
+    \item The structure is the same as \texttt{transmitterSC.m}: header, pilot and data, then frame integration and the SG file. The differences are in the parameters and in how pilot and data are shaped. We now set the total bandwidth $B$ and the oversampling factor $\text{osf} = F_s/B$ instead of $R_s$ and \texttt{sps}, plus \texttt{nFFT} and \texttt{nCP}. The pilot and data are counted in OFDM symbols, \texttt{round(60/(nFFT-1))} and \texttt{round(420/(nFFT-1))}, so about 60 and 420 QAM symbols. They go through \texttt{ofdmModulation()} instead of \texttt{pulseShaping()}. Only the header is still a single-carrier BPSK signal with the RRC pulse, so the receiver can synchronize as before. The whole chain, block by block, is drawn in \cref{fig:flow1} (Appendix), with the transmitter in \cref{fig:flow2,fig:flow3} and the receiver in \cref{fig:flow4,fig:flow5}.
 
     \item
     \begin{enumerate}[label=\alph*)]
@@ -266,6 +266,41 @@ rDataEqualized = rData ./ H;
     \item \texttt{ofdmModulation.m}: lines 18, 21, 25, 29, 32 and 35 (Part A Steps 5--10). \texttt{receiverOFDM.m}: lines 55--56 (Part B Step 3), and comments on the parameters (lines 10--26) saying which ones must match the transmitter and which the DSO (Step 2). \texttt{ofdmDemodulation.m}: lines 18, 21, 24, 28 and 31 (Steps 5--9). \texttt{ofdmEqualization.m}: line 16 (Step 13). Each edit is between \texttt{\%An\%\%\%\%\%} or \texttt{\%Bn\%\%\%\%\%} markers.
     \item Our own scripts, not given: \texttt{makeWaveforms.m} (all SG files in one run), \texttt{checkCapture.m} (BER, SER and EVM of one capture), \texttt{reportResults.m} (all tables and figures), \texttt{scCheck.m} (the Module 6 receiver for the single-carrier capture, with the Module 6 functions in \texttt{sc\_functions/}) and \texttt{loopbackCheck.m} (Step 14).
 \end{itemize}
+
+%=====================================================================
+\section*{Appendix: Signal Flow}
+%=====================================================================
+\begin{figure}[p]
+    \centering
+    \fig{\linewidth}{figures/signal_flow_p1.pdf}
+    \caption{Overview of the OFDM chain, from the bits to the demapped symbols.}
+    \label{fig:flow1}
+\end{figure}
+\begin{figure}[p]
+    \centering
+    \fig{\linewidth}{figures/signal_flow_p2.pdf}
+    \caption{Transmitter in the frequency domain: mapping, pilots and subcarrier allocation.}
+    \label{fig:flow2}
+\end{figure}
+\begin{figure}[p]
+    \centering
+    \fig{\linewidth}{figures/signal_flow_p3.pdf}
+    \caption{Transmitter in the time domain: IFFT, cyclic prefix and frame.}
+    \label{fig:flow3}
+\end{figure}
+\begin{figure}[p]
+    \centering
+    \fig{\linewidth}{figures/signal_flow_p4.pdf}
+    \caption{Passband, synchronization and downconversion.}
+    \label{fig:flow4}
+\end{figure}
+\begin{figure}[p]
+    \centering
+    \fig{\linewidth}{figures/signal_flow_p5.pdf}
+    \caption{Receiver: OFDM demodulation, equalization and demapping.}
+    \label{fig:flow5}
+\end{figure}
+\clearpage
 
 \begin{thebibliography}{9}
     \bibitem{fft} MathWorks, ``fft: Fast Fourier transform,'' MATLAB documentation (R2026b). [Online]. Available: \url{https://www.mathworks.com/help/matlab/ref/fft.html}
