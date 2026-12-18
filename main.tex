@@ -195,18 +195,13 @@ rDataEqualized = rData ./ H;
     \begin{enumerate}[label=\alph*)]
         \item
         \begin{enumerate}[label=\roman*.]
-            \item The $N_\text{FFT}$ subcarriers are spaced $\Delta f = B/N_\text{FFT}$, so the signal occupies $B = 25$ MHz around the carrier (\cref{fig:spectrum}). In the received spectrum, the band edges are at $\pm12.5$~MHz, occupying a total $B = 25$ MHz. The remaining part between $\pm12.5$ and $\pm50$~MHz includes the portion of noise sent by the SG.%\meas{edges from Fig. spectrum\_nfft} MHz.
-            \item No: with more subcarriers they are closer together, but the total band stays $B$, as the three spectra show $B = 25$ MHz. %\meas{one-line check of Fig. spectrum\_nfft}.
-            \item The interpolation factor does not change the band either; it sets the sampling rate $\text{osf}\cdot B$, and the images move with it, to \meas{image positions for osf 1--4 from the simulated \cref{fig:sim-osf}} MHz.
-            \missing{MATLAB: the measured osf runs changed $B$ (75 MHz/osf) instead of the interpolation, and the SG filters out the images, so show this with the transmitter only: spectrum of \texttt{sFrame} at fixed $B = 25$ MHz for osf = 1, 2, 3, 4, at $F_s = \text{osf}\cdot B$, with the images at multiples of $\text{osf}\cdot B$ (\cref{fig:sim-osf}). Rewrite this item from it and say what \cref{fig:spectrum}b really shows (three bandwidths)}.
+            % OLD: In the received spectrum, the band edges are at $\pm12.5$~MHz, occupying a total $B = 25$ MHz. The remaining part between $\pm12.5$ and $\pm50$~MHz includes the portion of noise sent by the SG.
+            \item The $N_\text{FFT}$ subcarriers are spaced $\Delta f = B/N_\text{FFT}$, so the signal occupies $B = 25$ MHz around the carrier (\cref{fig:spectrum}). \review{In the received spectrum the band edges are at $\pm12.5$~MHz, so $B = 25$ MHz. The floor about 30 dB lower, out to $\pm37.5$~MHz, is the SG's own noise and distortion over its 75 MSa/s output range, not our signal.}
+            % OLD: No: with more subcarriers they are closer together, but the total band stays $B$, as the three spectra show $B = 25$ MHz.
+            \item \review{No: with more subcarriers they are closer together, but the total band stays $B$: the three spectra have the same edges at $\pm12.5$~MHz.}
+            % OLD: The interpolation factor does not change the band either; it sets the sampling rate $\text{osf}\cdot B$, and the images move with it, to \meas{image positions for osf 1--4 from the simulated \cref{fig:sim-osf}} MHz.
+            \item \review{The interpolation factor is the ratio between the sampling rate and the signal bandwidth, $\text{osf} = F_s/B$: it sets how many of the $N_\text{FFT}\cdot\text{osf}$ IFFT points are null guard subcarriers, $(\text{osf}-1)N_\text{FFT}$ (Part A Step 7). With $B$ fixed, a larger osf raises $F_s = \text{osf}\cdot B$ and moves the images further from the signal, to multiples of $\text{osf}\cdot B$, so they are easier to filter. In our measurements the SG clock was fixed at $F_s = 75$ MHz, so a larger osf narrowed the band instead: $B = 75~\text{MHz}/\text{osf} = 37.5$, 25 and 18.75 MHz for osf 2, 3 and 4 (\cref{fig:spectrum}b), with more of the 75 MHz left as guard band, and the data rate scales with $B$: 129.2, 86.1 and 64.6 Mb/s (\cref{tab:extra}). Both cases are the same relation: at a given sampling rate, osf trades bandwidth, and so data rate, for guard band.}
         \end{enumerate}
-
-        \begin{figure}[H]
-            \centering
-            \missingfig{0.8\linewidth}{simulated transmitter spectrum, $B = 25$ MHz, osf = 1, 2, 3, 4 (MATLAB, no channel)}
-            \caption{Simulated spectrum of the transmitted OFDM signal for osf = 1 to 4 at the same $B = 25$ MHz.}
-            \label{fig:sim-osf}
-        \end{figure}
 
         \begin{figure}[H]
             \centering
@@ -214,7 +209,8 @@ rDataEqualized = rData ./ H;
 
             \vspace{0.5em}
             \begin{subfigure}{\linewidth}\centering\fig{0.8\linewidth}{figures/spectrum_osf.pdf}\caption{osf = 2, 3 and 4 ($N_\text{FFT}$ = 32).}\end{subfigure}
-            \caption{Spectrum of the received 16-QAM OFDM signal at 1.5 m, moved to baseband without the lowpass filter so the images stay visible, $N_\text{CP} = 4$.}
+            % OLD caption: Spectrum of the received 16-QAM OFDM signal at 1.5 m, moved to baseband without the lowpass filter so the images stay visible, $N_\text{CP} = 4$.
+            \caption{\review{Spectrum of the received 16-QAM OFDM signal at 1.5 m, moved to baseband without the lowpass filter, $N_\text{CP} = 4$. The SG plays every file at 75 MSa/s, so its noise floor spans $\pm37.5$ MHz in all curves.}}
             \label{fig:spectrum}
         \end{figure}
 
@@ -227,14 +223,6 @@ rDataEqualized = rData ./ H;
 
         \item \Cref{tab:ofdm}. \meas{2--3 sentences from the existing captures in \cref{tab:ofdm}: BER/EVM for $N_\text{CP}$ = 0, 4, 8 at $N_\text{FFT} = 32$, and for $N_\text{FFT}$ = 16, 32, 64 at $N_\text{CP} = 4$}.
         \missing{explain the measured trend: $N_\text{CP} = 0$ already has no errors at 1.5 m, while $N_\text{CP} = 8$ (BER $1.0\times10^{-1}$, the second capture $2.1\times10^{-1}$) and $N_\text{FFT} = 64$ ($1.3\times10^{-1}$) have errors that more CP cannot cause: no phase drift over the OFDM symbols, errors on some subcarriers much more than others, so most likely the channel or an interferer changed during those captures}.
-        \missing{MATLAB: BER and EVM vs $N_\text{CP}$ = 0, 1, 2, 4, 8 and vs $N_\text{FFT}$ = 16, 32, 64, through the simulated link (transmitter, resample to 20 GSa/s, 2.4 GHz, multipath channel with a delay spread longer than the short CPs, AWGN, \texttt{receiverOFDM.m}), to show the trend the 1.5 m channel is too short to show (\cref{fig:sim-cp})}.
-
-        \begin{figure}[H]
-            \centering
-            \missingfig{0.8\linewidth}{simulated BER/EVM vs $N_\text{CP}$ for $N_\text{FFT}$ = 16, 32, 64 through a multipath channel (MATLAB)}
-            \caption{Simulated BER and EVM of 16-QAM OFDM against the CP length for $N_\text{FFT}$ = 16, 32 and 64, through a multipath channel.}
-            \label{fig:sim-cp}
-        \end{figure}
 
         \begin{table}[H]
             \centering
