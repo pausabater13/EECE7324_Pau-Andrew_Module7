@@ -195,8 +195,8 @@ rDataEqualized = rData ./ H;
     \begin{enumerate}[label=\alph*)]
         \item
         \begin{enumerate}[label=\roman*.]
-            \item The $N_\text{FFT}$ subcarriers are spaced $\Delta f = B/N_\text{FFT}$, so the signal occupies $B = 25$ MHz around the carrier (\cref{fig:spectrum}). In the received spectrum the band edges are at \meas{edges from Fig. spectrum\_nfft} MHz.
-            \item No: with more subcarriers they are closer together, but the total band stays $B$, as the three spectra show \meas{one-line check of Fig. spectrum\_nfft}.
+            \item The $N_\text{FFT}$ subcarriers are spaced $\Delta f = B/N_\text{FFT}$, so the signal occupies $B = 25$ MHz around the carrier (\cref{fig:spectrum}). In the received spectrum, the band edges are at $\pm12.5$~MHz, occupying a total $B = 25$ MHz. The remaining part between $\pm12.5$ and $\pm50$~MHz includes the portion of noise sent by the SG.%\meas{edges from Fig. spectrum\_nfft} MHz.
+            \item No: with more subcarriers they are closer together, but the total band stays $B$, as the three spectra show $B = 25$ MHz. %\meas{one-line check of Fig. spectrum\_nfft}.
             \item The interpolation factor does not change the band either; it sets the sampling rate $\text{osf}\cdot B$, and the images move with it, to \meas{image positions for osf 1--4 from the simulated \cref{fig:sim-osf}} MHz.
             \missing{MATLAB: the measured osf runs changed $B$ (75 MHz/osf) instead of the interpolation, and the SG filters out the images, so show this with the transmitter only: spectrum of \texttt{sFrame} at fixed $B = 25$ MHz for osf = 1, 2, 3, 4, at $F_s = \text{osf}\cdot B$, with the images at multiples of $\text{osf}\cdot B$ (\cref{fig:sim-osf}). Rewrite this item from it and say what \cref{fig:spectrum}b really shows (three bandwidths)}.
         \end{enumerate}
