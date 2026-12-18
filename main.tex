@@ -25,7 +25,7 @@
 % Numbers to fill in from the existing captures or the MATLAB simulations (no new captures are possible)
 \newcommand{\meas}[1]{\textcolor{red}{[MEAS: #1]}}
 % New text to review before submission is in blue (replace \review{...} by its content once approved)
-\newcommand{\review}[1]{\textcolor{blue}{#1}}
+\newcommand{\review}[1]{#1} % was \textcolor{blue}{#1}; black for submission
 
 % Includes the figure if the file exists; otherwise draws a red placeholder box with the expected path
 \newcommand{\fig}[2]{%
@@ -237,7 +237,7 @@ rDataEqualized = rData ./ H;
             \label{tab:ofdm}
         \end{table}
 
-        \item With the same 25 MHz, single-carrier 16-PSK with our RRC pulse ($\beta = 0.75$) can only use $R_s = 25/1.75 = 14.3$ MBd, so 57.1 Mb/s, against 86.1 Mb/s for OFDM with 16 subcarrier symbols: OFDM wastes no band on the roll-off. We measured single carrier at 12.5 MBd (21.9 MHz, 50 Mb/s), the closest rate our scripts accept, with the Module 6 receiver (ZF, $L = 10$). Its BER is 0 (EVM 7.0\%) against $1.4\times10^{-1}$ (EVM 40.5\%) for OFDM 16-PSK (\cref{tab:extra}). \review{In our captures the single carrier did better, but this comparison isn't the most clear. We were not able to repeat any of the results, and we had captures that compared the single carrier at 21.9 MHz (the closest rate our scripts accept) instead of 25 MHz, and an OFDM 16-PSK capture whose errors are not explained by the CP (Step 15c). We would expect that OFDM should do at least as well as the single carrier over a multipath channel at a higher data rate. This is because the CP and the one-tap equalizer per subcarrier remove the ISI, while the single carrier needs a FIR equalizer ($L = 10$ taps) to do the same.}
+        \item With the same 25 MHz, single-carrier 16-PSK with our RRC pulse ($\beta = 0.75$) can only use $R_s = 25/1.75 = 14.3$ MBd, so 57.1 Mb/s, against 86.1 Mb/s for OFDM 16-PSK with $N_\text{FFT} = 32$ and $N_\text{CP} = 4$: OFDM wastes no band on the roll-off. We measured single carrier at 12.5 MBd (21.9 MHz, 50 Mb/s), the closest rate our scripts accept, with the Module 6 receiver (ZF, $L = 10$). Its BER is 0 (EVM 7.0\%) against $1.4\times10^{-1}$ (EVM 40.5\%) for OFDM 16-PSK (\cref{tab:extra}). \review{In our captures the single carrier did better, but this comparison is not conclusive. We were not able to repeat any of the results, and we had captures that compared the single carrier at 21.9 MHz (the closest rate our scripts accept) instead of 25 MHz, and an OFDM 16-PSK capture whose errors are not explained by the CP (Step 15c). We would expect that OFDM should do at least as well as the single carrier over a multipath channel at a higher data rate. This is because the CP and the one-tap equalizer per subcarrier remove the ISI, while the single carrier needs a FIR equalizer ($L = 10$ taps) to do the same.}
         % RED (replaced by the blue draft above): \meas{one sentence on which is better and why (CP and one-tap equalizer vs FIR equalizer)}.
         % RED (covered by the blue draft above): \missing{say that this BER comparison is weak: the single carrier used 21.9 MHz, not 25 MHz, and the OFDM 16-PSK capture (BER $1.4\times10^{-1}$, EVM 40.5\%) is one of the captures with errors that the CP does not explain}.
 
